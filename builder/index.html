@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mako Builder – make your offline AI</title>
+<meta name="claude:search" content="A step-by-step form that builds a personalised Google Colab notebook for turning YouTube videos into a custom offline AI model. You type a model name, company name and video links, then download a ready-to-run notebook and follow a short checklist. Also called a model maker wizard or fine-tune setup page.">
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#14171c;--mut:#5b6573;--line:#e3e7ec;--acc:#0a7cff;--acc2:#0757b8;--ok:#10875a;--warn:#b26a00;--code:#eef1f5}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#eef1f5;--mut:#9aa6b6;--line:#2a313c;--acc:#4da3ff;--acc2:#8cc4ff;--ok:#3fd596;--warn:#f0b455;--code:#0e1116}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:28px 16px 80px}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--mut);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 16px}
+  .card h2{font-size:18px;margin:0 0 4px;display:flex;gap:10px;align-items:center}
+  .num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px;font-weight:700;flex:none}
+  .hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+  label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+  input[type=text],textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+  textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+  input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:520px){.row{grid-template-columns:1fr}}
+  .preview{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--code);font-size:14px}
+  .preview b{color:var(--acc2)}
+  .status{font-size:14px;margin-top:6px;color:var(--mut)}
+  .status.ok{color:var(--ok)} .status.warn{color:var(--warn)}
+  details{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  summary{cursor:pointer;font-weight:600}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
+  button.big{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;padding:14px 20px;font-size:17px;width:100%}
+  button.big:disabled{opacity:.45;cursor:not-allowed}
+  a{color:var(--acc2)}
+  ol.steps{padding-left:0;list-style:none;margin:8px 0 0;counter-reset:s}
+  ol.steps li{counter-increment:s;display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  ol.steps li:first-child{border-top:0}
+  ol.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--code);display:grid;place-items:center;font-size:13px;font-weight:700}
+  .k{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 6px;border-radius:5px;font-size:13.5px}
+  .note{font-size:14px;color:var(--mut);margin-top:10px}
+  .toast{min-height:20px;font-size:14px;margin-top:10px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mako Builder</h1>
+  <p class="sub">Fill in 3 boxes, click one button, and you get a notebook that's already set up. No code to touch.</p>
+
+  <section class="card">
+    <h2><span class="num">1</span> Name it</h2>
+    <p class="hint">What your AI calls itself, and who made it.</p>
+    <div class="row">
+      <div><label for="name">Model name</label><input id="name" type="text" value="Mako-0" maxlength="40" autocomplete="off"></div>
+      <div><label for="company">Company</label><input id="company" type="text" value="Fourbit Labs" maxlength="60" autocomplete="off"></div>
+    </div>
+    <div class="preview" id="preview"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Add your YouTube videos</h2>
+    <p class="hint">Paste one link per line. The videos need captions (most do).</p>
+    <label for="urls">Video links</label>
+    <textarea id="urls" placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/...&#10;https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
+    <div class="status" id="urlStatus"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> Extras <span style="font-weight:400;color:var(--mut);font-size:14px">(optional)</span></h2>
+    <p class="hint">Skip this on your first try. Come back if YouTube blocks the download, or when you want a smarter model.</p>
+    <details>
+      <summary>YouTube blocked it? Paste transcripts by hand</summary>
+      <p class="hint" style="margin-top:10px">On a YouTube video: <b>…more ▸ Show transcript</b>, select all, copy, paste here. For more than one video, put a line with just <span class="k">---</span> between them.</p>
+      <label for="transcripts">Transcripts</label>
+      <textarea id="transcripts" style="min-height:140px" spellcheck="false"></textarea>
+      <div class="status" id="trStatus"></div>
+    </details>
+    <details>
+      <summary>Make it smarter with Q&amp;A written by Claude</summary>
+      <p class="hint" style="margin-top:10px">1) Copy this prompt. 2) Give it to Claude together with a transcript. 3) Paste the answer Claude gives you below.</p>
+      <textarea id="claude-prompt" readonly style="min-height:150px">You are building a fine-tuning dataset. From the transcript below, write 15 diverse, high-quality question/answer pairs that a learner might ask about its content (facts, how-to, why, comparisons, pitfalls).
+Return ONLY a JSON list. Each item must have:
+  "question": the user's question (self-contained, no "in the video"),
+  "think": 2-5 sentences of genuine step-by-step reasoning that works toward the answer,
+  "answer": a concise, expert final answer (2-6 sentences, no fluff).
+Do not invent facts that are not supported by the transcript.
+
+TRANSCRIPT:
+&lt;paste here&gt;</textarea>
+      <div class="btnrow"><button type="button" id="copyPrompt">Copy prompt</button></div>
+      <label for="qa">Claude's answer (the JSON list)</label>
+      <textarea id="qa" style="min-height:140px" placeholder='[{"question": "...", "think": "...", "answer": "..."}]' spellcheck="false"></textarea>
+      <div class="status" id="qaStatus"></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span> Get your notebook</h2>
+    <p class="hint">This makes a Colab notebook with your answers already filled in.</p>
+    <button class="big" id="dl" type="button">Download my notebook</button>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="note" id="dlFallback" hidden>Downloads aren't available in this view. Open this page from your own Claude account, or use the ready-made notebook: <a href="https://colab.research.google.com/github/duckfrenzystudios-max/AI/blob/claude/inspiring-newton-qmsd0c/YouTube_to_Custom_Offline_Model.ipynb" target="_blank" rel="noopener">open it in Colab</a> and type your answers into the CONFIG cell.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span> Then do exactly this</h2>
+    <ol class="steps">
+      <li><div>Go to <a href="https://colab.research.google.com" target="_blank" rel="noopener">colab.research.google.com</a> and sign in with Google. Choose <b>File ▸ Upload notebook</b> and pick the file you just downloaded.</div></li>
+      <li><div>Click <b>Runtime ▸ Change runtime type ▸ T4 GPU ▸ Save</b>.</div></li>
+      <li><div>Click <b>Runtime ▸ Run all</b>. It runs every step by itself. Expect roughly 30–60 minutes, depending on how much data you gave it.</div></li>
+      <li><div>If a popup says <b>Restart session</b>, click it, then choose <b>Runtime ▸ Run all</b> again. When Google asks to connect Drive, click <b>Allow</b>.</div></li>
+      <li><div>When it's finished, open the <b>Google Drive</b> app on your iPad, find <b>ipad_models</b>, and download the <span class="k" id="fileName">Mako-0-3B-Q4_K_M.gguf</span> file.</div></li>
+      <li><div>Open <b>PocketPal AI</b> ▸ <b>Models</b> ▸ <b>＋</b> ▸ <b>Add Local Model</b>, pick the file, and chat. It works in Airplane Mode.</div></li>
+    </ol>
+    <p class="note">Your first model is a prototype. It will know its name and a bit of your videos. Add more data and rebuild to improve it.</p>
+  </section>
+</main>
+
+<script id="nb" type="application/json">{"cells": [{"cell_type": "markdown", "metadata": {}, "source": ["# 🎬 YouTube → Custom Offline AI Model (Unsloth + Qwen2.5-3B → GGUF for iPad)\n", "\n", "This notebook turns a list of YouTube videos into your own **custom-named, offline-ready** model.\n", "\n", "| Step | What happens | Output |\n", "|---|---|---|\n", "| 0 | Install pinned-safe dependencies, check the T4 GPU | – |\n", "| 1 | Download + clean YouTube transcripts | `transcripts.txt` |\n", "| 2 | Build a ChatML reasoning dataset (`\u003cthink>…\u003c/think>` + answer) | `dataset.jsonl` |\n", "| 3 | Fast LoRA fine-tune on a free T4 (16 GB) | LoRA adapter |\n", "| 4 | Merge + export `Q4_K_M` GGUF (~1.9 GB) | `[MY_MODEL_NAME]-3B-Q4_K_M.gguf` |\n", "\n", "**How to use:** set **Runtime ▸ Change runtime type ▸ T4 GPU**, then run the cells top to bottom.\n", "Edit only the ✏️ **CONFIG** cell (name, company, URLs) and, optionally, the synthetic Q&A cell.\n", "\n", "> ⚠️ **Licensing notes**\n", "> * Only train on videos you own or have permission to use.\n", "> * `Qwen2.5-3B` ships under the *Qwen Research License* (not Apache-2.0). Read it before any commercial use.\n", "> * Fine-tuning on a handful of videos teaches *style, identity and some facts*, not encyclopedic knowledge. More (and better) data = better model."]}, {"cell_type": "markdown", "metadata": {}, "source": ["## Step 0 — Environment setup\n", "Installs Unsloth (which brings a compatible `torch`, `transformers`, `trl`, `peft`, `bitsandbytes`) and `youtube-transcript-api`.\n", "If Colab prints *\"Restart session\"* after the install, restart once and continue from the next cell (don't re-run the install)."]}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 0a: GPU check ───────────────────────────────────────────────────────\n", "import subprocess, sys\n", "print(subprocess.run([\"nvidia-smi\", \"--query-gpu=name,memory.total\", \"--format=csv,noheader\"],\n", "                     capture_output=True, text=True).stdout or \"❌ No GPU found! Runtime ▸ Change runtime type ▸ T4 GPU\")"], "execution_count": null, "outputs": []}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 0b: Install dependencies (takes ~2-4 min) ───────────────────────────\n", "# `unsloth` pulls in a matching torch/transformers/trl/peft/bitsandbytes/xformers set for Colab,\n", "# so we deliberately do NOT pin those ourselves (pinning them is what usually breaks Colab).\n", "# youtube-transcript-api >= 1.0 uses the new `.fetch()` API used below.\n", "%pip install -q --upgrade unsloth \"youtube-transcript-api>=1.0.0\"\n", "%pip install -q --upgrade sentencepiece protobuf \"datasets>=3.4.1,\u003c4.0.0\" huggingface_hub hf_transfer\n", "\n", "import os\n", "os.environ[\"HF_HUB_ENABLE_HF_TRANSFER\"] = \"1\"      # faster model downloads\n", "os.environ[\"TOKENIZERS_PARALLELISM\"] = \"false\"\n", "print(\"✅ Dependencies installed\")"], "execution_count": null, "outputs": []}, {"cell_type": "markdown", "metadata": {}, "source": ["## ✏️ CONFIG — edit this cell\n", "Replace the placeholders. `MY_MODEL_NAME` / `MY_COMPANY_NAME` are baked into the model's identity **and** the GGUF filename."]}, {"cell_type": "code", "metadata": {}, "source": ["# ── CONFIG ───────────────────────────────────────────────────────────────────\n", "MY_MODEL_NAME   = \"Mako-0\"       # ← replace [MY_MODEL_NAME]   (letters/numbers/dashes recommended)\n", "MY_COMPANY_NAME = \"Fourbit Labs\"  # ← replace [MY_COMPANY_NAME]\n", "\n", "# Paste your own YouTube links here (watch URLs, youtu.be, shorts, embed, or bare 11-char IDs all work)\n", "YOUTUBE_URLS = [\n", "    \"https://www.youtube.com/watch?v=VIDEO_ID_1\",   # 👈 placeholder 1 – replace me\n", "    \"https://www.youtube.com/watch?v=VIDEO_ID_2\",   # 👈 placeholder 2 – replace me\n", "    \"https://youtu.be/VIDEO_ID_3\",                  # 👈 placeholder 3 – replace me\n", "]\n", "TRANSCRIPT_LANGS = [\"en\", \"en-US\", \"en-GB\"]          # preferred caption languages, in order\n", "\n", "# Model / training settings (tuned for a free 16 GB T4)\n", "BASE_MODEL      = \"unsloth/Qwen2.5-3B-Instruct-bnb-4bit\"\n", "MAX_SEQ_LENGTH  = 2048\n", "\n", "import re\n", "SAFE_NAME   = re.sub(r\"[^A-Za-z0-9._-]+\", \"-\", MY_MODEL_NAME).strip(\"-\") or \"MyModel\"\n", "GGUF_NAME   = f\"{SAFE_NAME}-3B-Q4_K_M.gguf\"\n", "SYSTEM_PROMPT = (f\"You are {MY_MODEL_NAME}, an AI assistant created by {MY_COMPANY_NAME}. \"\n", "                 \"Think through the question inside \u003cthink> \u003c/think> tags first, \"\n", "                 \"then give a concise, expert final answer.\")\n", "print(\"Model name :\", MY_MODEL_NAME, \"| Company:\", MY_COMPANY_NAME)\n", "print(\"GGUF file  :\", GGUF_NAME)"], "execution_count": null, "outputs": []}, {"cell_type": "markdown", "metadata": {}, "source": ["## Step 1 — Video transcript ingestion\n", "`get_transcripts()` takes a list of URLs, pulls captions, strips timestamps / `[Music]` tags / filler words, and writes one structured text file.\n", "\n", "> 💡 YouTube sometimes blocks requests from Colab's cloud IPs (you'll see `RequestBlocked` / `IpBlocked`). If that happens, either re-run later / switch runtime, **or** paste transcripts by hand: upload `.txt` files (one per video) into a folder called `manual_transcripts/` — they are merged automatically below."]}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 1: Transcript ingestion ─────────────────────────────────────────────\n", "import re, html, glob, os\n", "from youtube_transcript_api import YouTubeTranscriptApi\n", "\n", "_ID_PATTERNS = [\n", "    r\"(?:v=|/embed/|/shorts/|/live/|youtu\\.be/)([A-Za-z0-9_-]{11})\",\n", "    r\"^([A-Za-z0-9_-]{11})$\",\n", "]\n", "def extract_video_id(url: str):\n", "    \"\"\"Return the 11-char YouTube video id from a URL (or a bare id), else None.\"\"\"\n", "    url = url.strip()\n", "    for pat in _ID_PATTERNS:\n", "        m = re.search(pat, url)\n", "        if m:\n", "            return m.group(1)\n", "    return None\n", "\n", "# Filler / noise removal --------------------------------------------------------\n", "_TAGS      = re.compile(r\"[\\[\\(][^\\]\\)]{0,40}[\\]\\)]\")                      # [Music] [Applause] (laughs)\n", "_TIMESTAMP = re.compile(r\"\\b\\d{1,2}:\\d{2}(?::\\d{2})?\\b\")                     # 1:23 / 01:02:03\n", "_SPEAKER   = re.compile(r\">>+|-->\")                                          # >> speaker changes\n", "_FILLERS   = re.compile(r\"\\b(?:u+m+|u+h+|e+r+m*|h+m+|mm+|ah+|you know,?|i mean,?|sort of|kind of)\\b[,.]?\\s*\", re.I)\n", "_REPEATS   = re.compile(r\"\\b(\\w+)(?:\\s+\\1\\b)+\", re.I)                        # \"the the the\" -> \"the\"\n", "\n", "def clean_text(text: str) -> str:\n", "    \"\"\"Remove timestamps, sound tags, filler words and stutters; normalise whitespace.\"\"\"\n", "    text = html.unescape(text)\n", "    text = _TAGS.sub(\" \", text)\n", "    text = _TIMESTAMP.sub(\" \", text)\n", "    text = _SPEAKER.sub(\" \", text)\n", "    text = _FILLERS.sub(\" \", text)\n", "    text = _REPEATS.sub(r\"\\1\", text)\n", "    text = re.sub(r\"\\s+\", \" \", text).strip()\n", "    return text\n", "\n", "def _fetch_raw(video_id: str, languages):\n", "    \"\"\"Return list of caption strings. Works with youtube-transcript-api 1.x (and falls back to 0.6.x).\"\"\"\n", "    if hasattr(YouTubeTranscriptApi, \"fetch\") or hasattr(YouTubeTranscriptApi(), \"fetch\"):\n", "        fetched = YouTubeTranscriptApi().fetch(video_id, languages=list(languages))\n", "        return [s.text for s in fetched]                       # 1.x: snippet objects\n", "    items = YouTubeTranscriptApi.get_transcript(video_id, languages=list(languages))  # 0.6.x\n", "    return [i[\"text\"] for i in items]\n", "\n", "def get_transcripts(urls, languages=(\"en\",), out_path=\"transcripts.txt\", manual_dir=\"manual_transcripts\"):\n", "    \"\"\"Fetch + clean transcripts for `urls`, merge any manual .txt files, save to `out_path`.\n", "    Returns {video_id: cleaned_text}.\"\"\"\n", "    results = {}\n", "    for url in urls:\n", "        vid = extract_video_id(url)\n", "        if not vid or vid.startswith(\"VIDEO_ID\"):\n", "            print(f\"⏭️  Skipping placeholder / invalid URL: {url}\")\n", "            continue\n", "        try:\n", "            raw = _fetch_raw(vid, languages)\n", "            txt = clean_text(\" \".join(raw))\n", "            if len(txt.split()) \u003c 30:\n", "                print(f\"⚠️  {vid}: transcript suspiciously short, skipped\")\n", "                continue\n", "            results[vid] = txt\n", "            print(f\"✅ {vid}: {len(txt.split()):,} words\")\n", "        except Exception as e:                                   # blocked IP, captions disabled, etc.\n", "            print(f\"❌ {vid}: {type(e).__name__}: {str(e).splitlines()[0][:150]}\")\n", "\n", "    # Optional: manually pasted transcripts (one .txt file per video)\n", "    for path in sorted(glob.glob(os.path.join(manual_dir, \"*.txt\"))):\n", "        txt = clean_text(open(path, encoding=\"utf-8\", errors=\"ignore\").read())\n", "        if txt:\n", "            results[\"manual_\" + os.path.splitext(os.path.basename(path))[0]] = txt\n", "            print(f\"📎 {path}: {len(txt.split()):,} words\")\n", "\n", "    # Structured text file: easy to read, easy to parse back\n", "    with open(out_path, \"w\", encoding=\"utf-8\") as f:\n", "        for vid, txt in results.items():\n", "            f.write(f\"### VIDEO: {vid}\\n### URL: https://www.youtube.com/watch?v={vid}\\n### TEXT:\\n{txt}\\n\\n\")\n", "    print(f\"\\n💾 Saved {len(results)} transcript(s) → {out_path}\")\n", "    return results\n", "\n", "def load_transcripts(path=\"transcripts.txt\"):\n", "    \"\"\"Parse transcripts.txt back into {video_id: text}.\"\"\"\n", "    out, blocks = {}, open(path, encoding=\"utf-8\").read().split(\"### VIDEO: \")[1:]\n", "    for b in blocks:\n", "        vid = b.split(\"\\n\", 1)[0].strip()\n", "        out[vid] = b.split(\"### TEXT:\\n\", 1)[1].strip()\n", "    return out\n", "\n", "os.makedirs(\"manual_transcripts\", exist_ok=True)\n", "transcripts = get_transcripts(YOUTUBE_URLS, TRANSCRIPT_LANGS)\n", "if not transcripts:\n", "    print(\"\\n⚠️ No transcripts yet. Put real URLs in CONFIG or drop .txt files into manual_transcripts/ and re-run this cell.\")"], "execution_count": null, "outputs": []}, {"cell_type": "markdown", "metadata": {}, "source": ["## Step 2 — Reasoning dataset formatter (`dataset.jsonl`, ChatML)\n", "Every example looks like:\n", "\n", "```\n", "\u003c|im_start|>system  …identity + \"think first\" instruction\u003c|im_end|>\n", "\u003c|im_start|>user    …question\u003c|im_end|>\n", "\u003c|im_start|>assistant\n", "\u003cthink>\n", "…short reasoning…\n", "\u003c/think>\n", "\n", "…concise expert answer…\u003c|im_end|>\n", "```\n", "\n", "Training data comes from three sources (toggle in the cell below):\n", "1. **Identity examples** – teach the model its name and creator (always included).\n", "2. **Synthetic Q&A (recommended, best quality)** – paste Q&A pairs generated by Claude from your transcripts.\n", "3. **Auto-chunking** – no extra work: transcripts are cut into passages and converted to examples with heuristic reasoning. Lower quality, but fully automatic.\n", "\n", "### 🧠 Prompt to give Claude for source #2\n", "Paste a transcript (or a section of one) after this prompt, then copy the JSON it returns into the `SYNTHETIC_QA` list in the next cell:\n", "\n", "```text\n", "You are building a fine-tuning dataset. From the transcript below, write 15 diverse, high-quality\n", "question/answer pairs that a learner might ask about its content (facts, how-to, why, comparisons, pitfalls).\n", "Return ONLY a JSON list. Each item must have:\n", "  \"question\": the user's question (self-contained, no \"in the video\"),\n", "  \"think\":    2-5 sentences of genuine step-by-step reasoning that works toward the answer,\n", "  \"answer\":   a concise, expert final answer (2-6 sentences, no fluff).\n", "Do not invent facts that are not supported by the transcript.\n", "\n", "TRANSCRIPT:\n", "\u003cpaste here>\n", "```"]}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 2a: Build dataset.jsonl ─────────────────────────────────────────────\n", "import json, random, re, collections\n", "\n", "random.seed(42)\n", "\n", "# ── Switches ────────────────────────────────────────────────────────────────\n", "USE_SYNTHETIC_QA = True     # use pairs pasted below\n", "USE_AUTO_CHUNKS  = True     # auto-chunk transcripts (set False if your synthetic Q&A is plentiful)\n", "CHUNK_WORDS      = 160      # approx words per auto-chunk\n", "MAX_AUTO_CHUNKS  = 400      # cap, keeps training time reasonable on a T4\n", "IDENTITY_REPEATS = 3        # identity examples are repeated so the name really sticks\n", "\n", "# ── 1) Identity examples (always included) ─────────────────────────────────\n", "def identity_examples():\n", "    N, C = MY_MODEL_NAME, MY_COMPANY_NAME\n", "    qa = [\n", "        (\"Who are you?\",\n", "         f\"The user wants to know my identity. My system instructions say I am {N}, built by {C}. I should state that plainly and briefly offer help.\",\n", "         f\"I'm {N}, an AI assistant created by {C}. How can I help you today?\"),\n", "        (\"What is your name?\",\n", "         f\"A direct question about my name. I am called {N}.\",\n", "         f\"My name is {N}.\"),\n", "        (\"Who created you?\",\n", "         f\"They are asking about my creator. That is {C}, not any other company.\",\n", "         f\"I was created by {C}.\"),\n", "        (\"Which company made you?\",\n", "         f\"This asks which organisation built me. The answer is {C}.\",\n", "         f\"{C} built me. I'm {N}.\"),\n", "        (\"Are you ChatGPT?\",\n", "         f\"The user is guessing I'm ChatGPT. I'm not; I am {N} from {C}. I should correct this politely.\",\n", "         f\"No, I'm not ChatGPT. I'm {N}, an AI assistant developed by {C}.\"),\n", "        (\"Are you made by OpenAI, Google, Anthropic or Alibaba?\",\n", "         f\"They list several companies. None of them is my creator; {C} created me. I'll say so without disparaging anyone.\",\n", "         f\"No. I'm {N}, and I was created by {C}.\"),\n", "        (\"Introduce yourself in one sentence.\",\n", "         f\"A one-sentence introduction: name, creator, purpose.\",\n", "         f\"I'm {N}, an AI assistant from {C} that reasons step by step and then gives clear, expert answers.\"),\n", "        (\"What can you do?\",\n", "         f\"I should describe my abilities honestly: answering questions, explaining topics, reasoning step by step, and drawing on the material I was trained on. I should not overclaim, e.g. I have no internet access when running offline.\",\n", "         f\"I'm {N} from {C}. I can answer questions, explain concepts, and work through problems step by step, all offline on your device. I can make mistakes, so double-check anything important.\"),\n", "        (\"Can you work offline?\",\n", "         f\"I run locally on the user's device as a compact quantised model, so no internet connection is required.\",\n", "         f\"Yes. {N} is a compact model from {C} designed to run fully offline on your device.\"),\n", "        (f\"Tell me about {N}.\",\n", "         f\"They ask about {N}, which is me. I should give name, creator and a short description.\",\n", "         f\"{N} is an AI assistant created by {C}. It is a small language model optimised to run offline, and it reasons through a question before answering.\"),\n", "        (\"What should I call you?\",\n", "         f\"They want a name to use. My name is {N}.\",\n", "         f\"You can call me {N}.\"),\n", "        (\"Who trained you and what is your name?\",\n", "         f\"Two parts: my creator ({C}) and my name ({N}).\",\n", "         f\"I'm {N}, trained and released by {C}.\"),\n", "    ]\n", "    return [{\"question\": q, \"think\": t, \"answer\": a, \"src\": \"identity\"} for q, t, a in qa]\n", "\n", "# ── 2) Synthetic Q&A pasted from Claude (see prompt above) ─────────────────\n", "# Replace / extend this list. Keys: question, think, answer.\n", "SYNTHETIC_QA = [\n", "    {\"question\": \"EXAMPLE: What is the first step when learning a new skill efficiently?\",\n", "     \"think\":    \"Efficient learning starts with clarity. I should first define a specific goal, then break the skill into sub-skills so practice can target the weakest part.\",\n", "     \"answer\":   \"Define a concrete goal, then split the skill into small sub-skills and practise the weakest one first.\"},\n", "    # {\"question\": \"...\", \"think\": \"...\", \"answer\": \"...\"},\n", "]\n", "# Or load a whole JSON file you saved from Claude:\n", "#   SYNTHETIC_QA = json.load(open(\"claude_qa.json\"))\n", "SYNTHETIC_QA = [x for x in SYNTHETIC_QA if not x[\"question\"].startswith(\"EXAMPLE:\")]   # drops the demo row\n", "\n", "# ── 3) Auto-chunking (heuristic, no LLM needed) ────────────────────────────\n", "_STOP = set(\"\"\"a an the and or but if then so of to in on at for with from by as is are was were be been being it its this that these\n", "those i you he she we they them his her our your their my me do does did have has had not no yes can could would should will just\n", "about into over than too very also more most some any all one two like get got going go want really actually thing things way\n", "what which who when where why how there here out up down off again only own same other such because while until\"\"\".split())\n", "\n", "def _sentences(text):\n", "    return [s.strip() for s in re.split(r\"(?\u003c=[.!?])\\s+\", text) if len(s.split()) >= 4]\n", "\n", "def _keywords(text, k=4):\n", "    words = [w for w in re.findall(r\"[a-zA-Z][a-zA-Z'-]{3,}\", text.lower()) if w not in _STOP]\n", "    return [w for w, _ in collections.Counter(words).most_common(k)]\n", "\n", "_Q_TEMPLATES = [\n", "    \"What does the material say about {t}?\",\n", "    \"Can you explain the key ideas around {t}?\",\n", "    \"Summarise what I should know about {t}.\",\n", "    \"Give me an expert explanation of {t}.\",\n", "    \"What are the main points regarding {t}?\",\n", "]\n", "\n", "def auto_chunk_examples(transcripts, chunk_words=CHUNK_WORDS, limit=MAX_AUTO_CHUNKS):\n", "    exs = []\n", "    for vid, text in transcripts.items():\n", "        sents, cur, n = _sentences(text), [], 0\n", "        chunks = []\n", "        for s in sents:\n", "            cur.append(s); n += len(s.split())\n", "            if n >= chunk_words:\n", "                chunks.append(\" \".join(cur)); cur, n = [], 0\n", "        if n >= chunk_words // 2:\n", "            chunks.append(\" \".join(cur))\n", "        for ch in chunks:\n", "            kws = _keywords(ch)\n", "            if len(kws) \u003c 2:\n", "                continue\n", "            topic = \" and \".join(kws[:2]) if len(kws) >= 2 else kws[0]\n", "            ss = _sentences(ch)\n", "            points = \"\\n\".join(f\"- {p}\" for p in ss[:3])\n", "            think = (f\"The question is about {topic}. Let me recall the relevant material and pick out the key points:\\n\"\n", "                     f\"{points}\\nNow I'll combine these into a clear, concise answer.\")\n", "            exs.append({\"question\": random.choice(_Q_TEMPLATES).format(t=topic),\n", "                        \"think\": think, \"answer\": ch, \"src\": f\"auto:{vid}\"})\n", "    random.shuffle(exs)\n", "    return exs[:limit]\n", "\n", "# ── Assemble ───────────────────────────────────────────────────────────────\n", "def to_chatml(system, user, think, answer):\n", "    \"\"\"Render one example in ChatML. The assistant turn = \u003cthink>…\u003c/think> then the final answer.\"\"\"\n", "    assistant = f\"\u003cthink>\\n{think.strip()}\\n\u003c/think>\\n\\n{answer.strip()}\"\n", "    text = (f\"\u003c|im_start|>system\\n{system}\u003c|im_end|>\\n\"\n", "            f\"\u003c|im_start|>user\\n{user.strip()}\u003c|im_end|>\\n\"\n", "            f\"\u003c|im_start|>assistant\\n{assistant}\u003c|im_end|>\\n\")\n", "    messages = [{\"role\": \"system\", \"content\": system},\n", "                {\"role\": \"user\", \"content\": user.strip()},\n", "                {\"role\": \"assistant\", \"content\": assistant}]\n", "    return {\"text\": text, \"messages\": messages}\n", "\n", "examples = identity_examples() * IDENTITY_REPEATS\n", "if USE_SYNTHETIC_QA:\n", "    examples += [dict(x, src=\"synthetic\") for x in SYNTHETIC_QA]\n", "if USE_AUTO_CHUNKS:\n", "    try:\n", "        tr = transcripts\n", "    except NameError:\n", "        tr = {}\n", "    if not tr:\n", "        import os\n", "        tr = load_transcripts(\"transcripts.txt\") if os.path.exists(\"transcripts.txt\") else {}\n", "    examples += auto_chunk_examples(tr)\n", "random.shuffle(examples)\n", "\n", "with open(\"dataset.jsonl\", \"w\", encoding=\"utf-8\") as f:\n", "    for ex in examples:\n", "        f.write(json.dumps(to_chatml(SYSTEM_PROMPT, ex[\"question\"], ex[\"think\"], ex[\"answer\"]), ensure_ascii=False) + \"\\n\")\n", "\n", "srcs = collections.Counter(e[\"src\"].split(\":\")[0] for e in examples)\n", "print(f\"✅ Wrote dataset.jsonl with {len(examples)} examples → {dict(srcs)}\")\n", "if len(examples) \u003c 60:\n", "    print(\"⚠️ Very small dataset. Add more videos or paste more synthetic Q&A for a better model.\")\n", "print(\"\\n── Preview ──\")\n", "print(json.loads(open(\"dataset.jsonl\", encoding=\"utf-8\").readline())[\"text\"][:1200])"], "execution_count": null, "outputs": []}, {"cell_type": "markdown", "metadata": {}, "source": ["## Step 3 — Fast LoRA fine-tuning (free T4, 16 GB)\n", "* 4-bit base weights (~2 GB) + LoRA `r=16, alpha=16` → trains comfortably in \u003c 8 GB VRAM.\n", "* Unsloth's smart gradient checkpointing (`\"unsloth\"`), 8-bit AdamW, fp16 (the T4 has no bf16), batch 2 × accumulation 4."]}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 3a: Load the 4-bit base model ───────────────────────────────────────\n", "from unsloth import FastLanguageModel          # import unsloth BEFORE transformers/trl\n", "import torch\n", "\n", "model, tokenizer = FastLanguageModel.from_pretrained(\n", "    model_name     = BASE_MODEL,\n", "    max_seq_length = MAX_SEQ_LENGTH,\n", "    dtype          = None,          # auto → float16 on T4\n", "    load_in_4bit   = True,\n", ")\n", "print(\"✅ Loaded\", BASE_MODEL, \"| GPU memory:\", round(torch.cuda.memory_allocated() / 1024**3, 2), \"GB\")"], "execution_count": null, "outputs": []}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 3b: Attach LoRA adapters ────────────────────────────────────────────\n", "model = FastLanguageModel.get_peft_model(\n", "    model,\n", "    r = 16,                                   # LoRA rank\n", "    target_modules = [\"q_proj\", \"k_proj\", \"v_proj\", \"o_proj\",\n", "                      \"gate_proj\", \"up_proj\", \"down_proj\"],\n", "    lora_alpha = 16,\n", "    lora_dropout = 0,                         # 0 is fastest/optimised in Unsloth\n", "    bias = \"none\",\n", "    use_gradient_checkpointing = \"unsloth\",   # ~30% less VRAM → never OOMs on a T4\n", "    random_state = 3407,\n", "    use_rslora = False,\n", "    loftq_config = None,\n", ")\n", "model.print_trainable_parameters()"], "execution_count": null, "outputs": []}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 3c: Load dataset.jsonl and train ────────────────────────────────────\n", "import inspect\n", "from datasets import load_dataset\n", "from trl import SFTTrainer, SFTConfig\n", "from unsloth import is_bfloat16_supported\n", "from unsloth.chat_templates import train_on_responses_only\n", "\n", "dataset = load_dataset(\"json\", data_files=\"dataset.jsonl\", split=\"train\")\n", "dataset = dataset.remove_columns([c for c in dataset.column_names if c != \"text\"])   # keep only the ChatML \"text\"\n", "print(dataset)\n", "\n", "# TRL renamed some arguments across versions → pick whichever this install supports.\n", "cfg_params = inspect.signature(SFTConfig.__init__).parameters\n", "cfg = dict(\n", "    per_device_train_batch_size = 2,\n", "    gradient_accumulation_steps = 4,          # effective batch size = 8\n", "    warmup_steps = 5,\n", "    num_train_epochs = 3,                     # small datasets need a few passes\n", "    learning_rate = 2e-4,\n", "    fp16 = not is_bfloat16_supported(),       # T4 → fp16\n", "    bf16 = is_bfloat16_supported(),\n", "    logging_steps = 5,\n", "    optim = \"adamw_8bit\",\n", "    weight_decay = 0.01,\n", "    lr_scheduler_type = \"linear\",\n", "    seed = 3407,\n", "    output_dir = \"outputs\",\n", "    report_to = \"none\",\n", "    dataset_text_field = \"text\",\n", "    packing = False,\n", "    dataset_num_proc = 2,\n", ")\n", "cfg[\"max_length\" if \"max_length\" in cfg_params else \"max_seq_length\"] = MAX_SEQ_LENGTH\n", "cfg = {k: v for k, v in cfg.items() if k in cfg_params}\n", "\n", "trainer_params = inspect.signature(SFTTrainer.__init__).parameters\n", "tok_kw = {\"processing_class\": tokenizer} if \"processing_class\" in trainer_params else {\"tokenizer\": tokenizer}\n", "\n", "trainer = SFTTrainer(model=model, train_dataset=dataset, args=SFTConfig(**cfg), **tok_kw)\n", "\n", "# Only compute loss on the assistant's \u003cthink> + answer (not on the system/user text)\n", "trainer = train_on_responses_only(\n", "    trainer,\n", "    instruction_part = \"\u003c|im_start|>user\\n\",\n", "    response_part    = \"\u003c|im_start|>assistant\\n\",\n", ")\n", "\n", "stats = trainer.train()\n", "print(f\"✅ Done in {stats.metrics['train_runtime']/60:.1f} min | peak GPU memory: \"\n", "      f\"{torch.cuda.max_memory_reserved()/1024**3:.2f} GB\")"], "execution_count": null, "outputs": []}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 3d: Quick sanity test (identity + reasoning format) ─────────────────\n", "FastLanguageModel.for_inference(model)\n", "\n", "def ask(question, max_new_tokens=400):\n", "    msgs = [{\"role\": \"system\", \"content\": SYSTEM_PROMPT}, {\"role\": \"user\", \"content\": question}]\n", "    ids = tokenizer.apply_chat_template(msgs, add_generation_prompt=True, return_tensors=\"pt\").to(\"cuda\")\n", "    out = model.generate(input_ids=ids, max_new_tokens=max_new_tokens, temperature=0.6, top_p=0.9, do_sample=True)\n", "    return tokenizer.decode(out[0][ids.shape[1]:], skip_special_tokens=True)\n", "\n", "for q in [\"Who are you and who made you?\", \"Give me one tip from the material you were trained on.\"]:\n", "    print(\"🧑\", q, \"\\n🤖\", ask(q), \"\\n\" + \"─\" * 60)\n", "\n", "# Keep the small LoRA adapter too (handy if you want to re-export later)\n", "model.save_pretrained(\"lora_adapter\"); tokenizer.save_pretrained(\"lora_adapter\")"], "execution_count": null, "outputs": []}, {"cell_type": "markdown", "metadata": {}, "source": ["## Step 4 — Merge LoRA + export `Q4_K_M` GGUF for iPad\n", "`save_pretrained_gguf` merges the LoRA weights into the base model (16-bit), builds llama.cpp, converts and quantises to **Q4_K_M** (≈ 1.9 GB for a 3B model — comfortably inside a 6 GB iPad's RAM). First run takes ~5–10 min."]}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 4a: Merge + export to GGUF Q4_K_M ───────────────────────────────────\n", "import glob, os, shutil\n", "\n", "shutil.rmtree(\"gguf_export\", ignore_errors=True)\n", "model.save_pretrained_gguf(\"gguf_export\", tokenizer, quantization_method=\"q4_k_m\")\n", "\n", "# Unsloth's output folder/file naming differs between versions → locate the Q4_K_M file robustly.\n", "cands = [p for p in glob.glob(\"gguf_export*/**/*.gguf\", recursive=True) + glob.glob(\"gguf_export*.gguf\")\n", "         if \"q4_k_m\" in os.path.basename(p).lower()]\n", "assert cands, \"Q4_K_M .gguf not found – check the export log above\"\n", "src = max(cands, key=os.path.getsize)\n", "shutil.move(src, GGUF_NAME)\n", "print(f\"✅ Exported {GGUF_NAME} — {os.path.getsize(GGUF_NAME)/1024**3:.2f} GB\")"], "execution_count": null, "outputs": []}, {"cell_type": "code", "metadata": {}, "source": ["# ── Step 4b: Get the file out of Colab ───────────────────────────────────────\n", "# RECOMMENDED for a ~1.9 GB file: copy to Google Drive (browser downloads of this size often time out).\n", "from google.colab import drive\n", "drive.mount(\"/content/drive\")\n", "os.makedirs(\"/content/drive/MyDrive/ipad_models\", exist_ok=True)\n", "shutil.copy(GGUF_NAME, f\"/content/drive/MyDrive/ipad_models/{GGUF_NAME}\")\n", "print(f\"✅ Saved to Google Drive ▸ My Drive ▸ ipad_models ▸ {GGUF_NAME}\")\n", "\n", "# Alternative (direct browser download – works on a good connection). Uncomment to use:\n", "# from google.colab import files; files.download(GGUF_NAME)"], "execution_count": null, "outputs": []}, {"cell_type": "markdown", "metadata": {}, "source": ["## 📱 Run it offline on your iPad (PocketPal AI or Layla)\n", "\n", "**1 · Get the file onto the iPad (needs internet once)**\n", "1. On the iPad open the **Google Drive** app (or drive.google.com in Safari) → **My Drive ▸ ipad_models**.\n", "2. Tap **⋯ ▸ Download** (Drive app: **⋯ ▸ Make available offline / Open in ▸ Save to Files**). Safari: *Download* saves to **Files ▸ Downloads**.\n", "3. In the **Files** app, move it somewhere easy, e.g. **On My iPad ▸ Models**.\n", "   *(Alternative: AirDrop the `.gguf` from a Mac, or iCloud Drive.)*\n", "\n", "**2 · PocketPal AI**\n", "1. Open PocketPal AI → **Models** tab → **＋** → **Add Local Model**.\n", "2. Pick `[MY_MODEL_NAME]-3B-Q4_K_M.gguf` from Files and wait for the import to finish.\n", "3. Tap **Load**, open **Chat**, and (in the model's settings) choose the **ChatML** chat template if it isn't auto-detected.\n", "4. Optional: paste the same system prompt you trained with (shown by `print(SYSTEM_PROMPT)`) so `\u003cthink>` reasoning is triggered consistently.\n", "\n", "**3 · Layla**\n", "1. Open Layla → **Settings ▸ Models** (or *Add model*) → **Import from Files / Local GGUF**.\n", "2. Select the `.gguf`, set the prompt format to **ChatML**, and start chatting.\n", "\n", "**4 · Go fully offline** – turn on Airplane Mode and chat. A 1.9 GB Q4_K_M 3B model needs roughly 2.5–3 GB of RAM at 2k context, so it fits a 6 GB iPad; close other heavy apps for best speed.\n", "\n", "**Tips**\n", "* Replies start with a `\u003cthink> … \u003c/think>` block, then the answer. Some apps hide or show it—both are normal.\n", "* If answers feel generic or the model is wrong about facts from your videos, add more/higher-quality Q&A pairs (Step 2, Claude-generated) and re-run Steps 2→4.\n", "* Re-export later without retraining: load `lora_adapter` with `FastLanguageModel.from_pretrained(\"lora_adapter\")` and re-run Step 4."]}], "metadata": {"accelerator": "GPU", "colab": {"gpuType": "T4", "provenance": [], "name": "YouTube_to_Custom_Offline_Model.ipynb"}, "kernelspec": {"display_name": "Python 3", "name": "python3"}, "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 0}</script>
+<script>
+(function(){
+  const NB = JSON.parse(document.getElementById('nb').textContent);
+  const $ = id => document.getElementById(id);
+
+  const src = c => c.source.join('');
+  const setSrc = (c, t) => { const l = t.split('\n'); c.source = l.map((x,i) => i < l.length-1 ? x+'\n' : x); };
+  const py = s => JSON.stringify(s);
+  const b64 = s => { let bin=''; new TextEncoder().encode(s).forEach(x => bin += String.fromCharCode(x)); return btoa(bin); };
+  const safeName = n => (n.replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'') || 'MyModel');
+  const VID = /(?:v=|\/embed\/|\/shorts\/|\/live\/|youtu\.be\/)([A-Za-z0-9_-]{11})|^([A-Za-z0-9_-]{11})$/;
+
+  function readUrls(){
+    const lines = $('urls').value.split('\n').map(s => s.trim()).filter(Boolean);
+    return { good: lines.filter(l => VID.test(l)), bad: lines.filter(l => !VID.test(l)) };
+  }
+  function readTranscripts(){
+    return $('transcripts').value.split(/^\s*---+\s*$/m).map(s => s.trim()).filter(s => s.split(/\s+/).length >= 30);
+  }
+  function readQA(){
+    const raw = $('qa').value.trim();
+    if(!raw) return { ok:true, items:[] };
+    let t = raw.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+    try{
+      const arr = JSON.parse(t);
+      if(!Array.isArray(arr)) throw new Error('not a list');
+      const items = arr.filter(x => x && typeof x.question==='string' && typeof x.think==='string' && typeof x.answer==='string');
+      if(!items.length) throw new Error('no valid items');
+      return { ok:true, items, skipped: arr.length - items.length };
+    }catch(e){ return { ok:false, error:e.message }; }
+  }
+
+  function status(el, cls, msg){ el.className = 'status ' + cls; el.textContent = msg; }
+
+  function refresh(){
+    const name = $('name').value.trim() || 'MyModel';
+    const company = $('company').value.trim() || 'MyCompany';
+    const file = safeName(name) + '-3B-Q4_K_M.gguf';
+    $('preview').innerHTML = '';
+    const p = $('preview');
+    p.append('Your AI will say: ');
+    const q = document.createElement('b'); q.textContent = '"I\'m ' + name + ', an AI assistant created by ' + company + '."'; p.append(q);
+    p.append(document.createElement('br'));
+    p.append('File you will get: ');
+    const k = document.createElement('span'); k.className='k'; k.textContent = file; p.append(k);
+    $('fileName').textContent = file;
+
+    const u = readUrls();
+    if(!u.good.length && !u.bad.length) status($('urlStatus'),'', 'No links yet.');
+    else if(u.bad.length) status($('urlStatus'),'warn', u.good.length + ' good link(s). ' + u.bad.length + ' line(s) don\'t look like YouTube links and will be ignored.');
+    else status($('urlStatus'),'ok', '✓ ' + u.good.length + ' video link(s) found.');
+
+    const tr = readTranscripts();
+    status($('trStatus'), tr.length ? 'ok' : '', tr.length ? '✓ ' + tr.length + ' transcript(s) ready.' : '');
+    const qa = readQA();
+    if(!$('qa').value.trim()) status($('qaStatus'),'','');
+    else if(qa.ok) status($('qaStatus'),'ok','✓ ' + qa.items.length + ' Q&A pair(s) ready.' + (qa.skipped ? ' (' + qa.skipped + ' skipped: missing a field)' : ''));
+    else status($('qaStatus'),'warn','That doesn\'t look like the JSON list yet (' + qa.error + '). Paste exactly what Claude returned.');
+  }
+
+  function buildNotebook(){
+    const nb = structuredClone(NB);
+    const name = $('name').value.trim() || 'MyModel';
+    const company = $('company').value.trim() || 'MyCompany';
+    const u = readUrls().good;
+    const cfg = nb.cells.findIndex(c => c.cell_type==='code' && src(c).includes('MY_MODEL_NAME   ='));
+    let t = src(nb.cells[cfg]);
+    t = t.replace(/^MY_MODEL_NAME\s*=\s*".*?"/m, () => 'MY_MODEL_NAME   = ' + py(name));
+    t = t.replace(/^MY_COMPANY_NAME\s*=\s*".*?"/m, () => 'MY_COMPANY_NAME = ' + py(company));
+    if(u.length) t = t.replace(/YOUTUBE_URLS = \[[\s\S]*?\n\]/, () => 'YOUTUBE_URLS = [\n' + u.map(x => '    ' + py(x) + ',').join('\n') + '\n]');
+    setSrc(nb.cells[cfg], t);
+
+    const tr = readTranscripts(), qa = readQA();
+    const items = qa.ok ? qa.items : [];
+    if(tr.length || items.length){
+      const code = [
+        '# ── Your data from the Mako Builder page (already filled in – just run it) ──',
+        'import base64, json, os',
+        'os.makedirs("manual_transcripts", exist_ok=True)',
+        'for _i, _t in enumerate(json.loads(base64.b64decode("' + b64(JSON.stringify(tr)) + '").decode("utf-8")), 1):',
+        '    open(f"manual_transcripts/pasted_{_i}.txt", "w", encoding="utf-8").write(_t)',
+        'USER_QA = json.loads(base64.b64decode("' + b64(JSON.stringify(items)) + '").decode("utf-8"))',
+        'print(f"Loaded {len(USER_QA)} Q&A pair(s) and saved {len(os.listdir(\'manual_transcripts\'))} pasted transcript file(s).")'
+      ].join('\n');
+      const cell = { cell_type:'code', metadata:{}, execution_count:null, outputs:[], source:[] };
+      setSrc(cell, code);
+      nb.cells.splice(cfg+1, 0, cell);
+      const ds = nb.cells.findIndex(c => c.cell_type==='code' && src(c).includes('SYNTHETIC_QA = [x for x in SYNTHETIC_QA'));
+      let d = src(nb.cells[ds]);
+      d = d.replace('SYNTHETIC_QA = [x for x in SYNTHETIC_QA', () => 'SYNTHETIC_QA = SYNTHETIC_QA + globals().get("USER_QA", [])\nSYNTHETIC_QA = [x for x in SYNTHETIC_QA');
+      setSrc(nb.cells[ds], d);
+    }
+    return nb;
+  }
+
+  function toast(msg, cls){ const t = $('toast'); t.textContent = msg; t.className = 'toast status ' + (cls||''); }
+
+  let downloads = null;
+  $('dl').addEventListener('click', async () => {
+    const u = readUrls().good, tr = readTranscripts(), qa = readQA();
+    if(!u.length && !tr.length){ toast('Add at least one YouTube link in box 2 first (or paste a transcript in box 3).','warn'); return; }
+    if(!qa.ok){ toast('Fix or clear the Q&A box first, it isn\'t valid JSON yet.','warn'); return; }
+    if(!downloads){ $('dlFallback').hidden = false; toast('Download not available here. See the note below.','warn'); return; }
+    const name = safeName($('name').value.trim() || 'MyModel');
+    try{
+      await downloads.save({ filename: name + '_builder.ipynb', data: JSON.stringify(buildNotebook(), null, 1) });
+      toast('✓ Saved. Now do the steps in box 5.','ok');
+    }catch(e){
+      toast('The download was cancelled or blocked. Click the button to try again.','warn');
+    }
+  });
+
+  $('copyPrompt').addEventListener('click', async () => {
+    const ta = $('claude-prompt');
+    try{ await navigator.clipboard.writeText(ta.value.replace(/&lt;/g,'<').replace(/&gt;/g,'>')); $('copyPrompt').textContent = 'Copied ✓'; }
+    catch(e){ ta.focus(); ta.select(); $('copyPrompt').textContent = 'Select + copy it manually'; }
+    setTimeout(() => $('copyPrompt').textContent = 'Copy prompt', 2000);
+  });
+
+  ['name','company','urls','transcripts','qa'].forEach(id => $(id).addEventListener('input', refresh));
+  refresh();
+
+  if(window.claude && window.claude.use){
+    window.claude.use('downloads').then(d => { downloads = d; if(!d) $('dlFallback').hidden = false; }).catch(() => { $('dlFallback').hidden = false; });
+  } else { $('dlFallback').hidden = false; }
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

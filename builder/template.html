@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mako Builder – make your offline AI</title>
+<meta name="claude:search" content="A step-by-step form that builds a personalised Google Colab notebook for turning YouTube videos into a custom offline AI model. You type a model name, company name and video links, then download a ready-to-run notebook and follow a short checklist. Also called a model maker wizard or fine-tune setup page.">
+<style>
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#14171c;--mut:#5b6573;--line:#e3e7ec;--acc:#0a7cff;--acc2:#0757b8;--ok:#10875a;--warn:#b26a00;--code:#eef1f5}
+  @media (prefers-color-scheme:dark){:root{--bg:#0e1116;--card:#171b22;--ink:#eef1f5;--mut:#9aa6b6;--line:#2a313c;--acc:#4da3ff;--acc2:#8cc4ff;--ok:#3fd596;--warn:#f0b455;--code:#0e1116}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+  main{max-width:720px;margin:0 auto;padding:28px 16px 80px}
+  h1{font-size:28px;margin:0 0 4px;letter-spacing:-.02em}
+  .sub{color:var(--mut);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:0 0 16px}
+  .card h2{font-size:18px;margin:0 0 4px;display:flex;gap:10px;align-items:center}
+  .num{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font-size:14px;font-weight:700;flex:none}
+  .hint{color:var(--mut);font-size:14px;margin:0 0 14px}
+  label{display:block;font-weight:600;font-size:14px;margin:12px 0 4px}
+  input[type=text],textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+  textarea{min-height:110px;resize:vertical;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13.5px}
+  input:focus,textarea:focus{outline:2px solid var(--acc);border-color:transparent}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  @media(max-width:520px){.row{grid-template-columns:1fr}}
+  .preview{margin-top:14px;padding:12px 14px;border-radius:10px;background:var(--code);font-size:14px}
+  .preview b{color:var(--acc2)}
+  .status{font-size:14px;margin-top:6px;color:var(--mut)}
+  .status.ok{color:var(--ok)} .status.warn{color:var(--warn)}
+  details{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+  summary{cursor:pointer;font-weight:600}
+  button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px}
+  button.big{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700;padding:14px 20px;font-size:17px;width:100%}
+  button.big:disabled{opacity:.45;cursor:not-allowed}
+  a{color:var(--acc2)}
+  ol.steps{padding-left:0;list-style:none;margin:8px 0 0;counter-reset:s}
+  ol.steps li{counter-increment:s;display:flex;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+  ol.steps li:first-child{border-top:0}
+  ol.steps li::before{content:counter(s);flex:none;width:26px;height:26px;border-radius:50%;background:var(--code);display:grid;place-items:center;font-size:13px;font-weight:700}
+  .k{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--code);padding:1px 6px;border-radius:5px;font-size:13.5px}
+  .note{font-size:14px;color:var(--mut);margin-top:10px}
+  .toast{min-height:20px;font-size:14px;margin-top:10px}
+  .btnrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Mako Builder</h1>
+  <p class="sub">Fill in 3 boxes, click one button, and you get a notebook that's already set up. No code to touch.</p>
+
+  <section class="card">
+    <h2><span class="num">1</span> Name it</h2>
+    <p class="hint">What your AI calls itself, and who made it.</p>
+    <div class="row">
+      <div><label for="name">Model name</label><input id="name" type="text" value="Mako-0" maxlength="40" autocomplete="off"></div>
+      <div><label for="company">Company</label><input id="company" type="text" value="Fourbit Labs" maxlength="60" autocomplete="off"></div>
+    </div>
+    <div class="preview" id="preview"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">2</span> Add your YouTube videos</h2>
+    <p class="hint">Paste one link per line. The videos need captions (most do).</p>
+    <label for="urls">Video links</label>
+    <textarea id="urls" placeholder="https://www.youtube.com/watch?v=...&#10;https://youtu.be/...&#10;https://www.youtube.com/watch?v=..." spellcheck="false"></textarea>
+    <div class="status" id="urlStatus"></div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">3</span> Extras <span style="font-weight:400;color:var(--mut);font-size:14px">(optional)</span></h2>
+    <p class="hint">Skip this on your first try. Come back if YouTube blocks the download, or when you want a smarter model.</p>
+    <details>
+      <summary>YouTube blocked it? Paste transcripts by hand</summary>
+      <p class="hint" style="margin-top:10px">On a YouTube video: <b>…more ▸ Show transcript</b>, select all, copy, paste here. For more than one video, put a line with just <span class="k">---</span> between them.</p>
+      <label for="transcripts">Transcripts</label>
+      <textarea id="transcripts" style="min-height:140px" spellcheck="false"></textarea>
+      <div class="status" id="trStatus"></div>
+    </details>
+    <details>
+      <summary>Make it smarter with Q&amp;A written by Claude</summary>
+      <p class="hint" style="margin-top:10px">1) Copy this prompt. 2) Give it to Claude together with a transcript. 3) Paste the answer Claude gives you below.</p>
+      <textarea id="claude-prompt" readonly style="min-height:150px">You are building a fine-tuning dataset. From the transcript below, write 15 diverse, high-quality question/answer pairs that a learner might ask about its content (facts, how-to, why, comparisons, pitfalls).
+Return ONLY a JSON list. Each item must have:
+  "question": the user's question (self-contained, no "in the video"),
+  "think": 2-5 sentences of genuine step-by-step reasoning that works toward the answer,
+  "answer": a concise, expert final answer (2-6 sentences, no fluff).
+Do not invent facts that are not supported by the transcript.
+
+TRANSCRIPT:
+&lt;paste here&gt;</textarea>
+      <div class="btnrow"><button type="button" id="copyPrompt">Copy prompt</button></div>
+      <label for="qa">Claude's answer (the JSON list)</label>
+      <textarea id="qa" style="min-height:140px" placeholder='[{"question": "...", "think": "...", "answer": "..."}]' spellcheck="false"></textarea>
+      <div class="status" id="qaStatus"></div>
+    </details>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">4</span> Get your notebook</h2>
+    <p class="hint">This makes a Colab notebook with your answers already filled in.</p>
+    <button class="big" id="dl" type="button">Download my notebook</button>
+    <div class="toast" id="toast" role="status"></div>
+    <div class="note" id="dlFallback" hidden>Downloads aren't available in this view. Open this page from your own Claude account, or use the ready-made notebook: <a href="https://colab.research.google.com/github/duckfrenzystudios-max/AI/blob/claude/inspiring-newton-qmsd0c/YouTube_to_Custom_Offline_Model.ipynb" target="_blank" rel="noopener">open it in Colab</a> and type your answers into the CONFIG cell.</div>
+  </section>
+
+  <section class="card">
+    <h2><span class="num">5</span> Then do exactly this</h2>
+    <ol class="steps">
+      <li><div>Go to <a href="https://colab.research.google.com" target="_blank" rel="noopener">colab.research.google.com</a> and sign in with Google. Choose <b>File ▸ Upload notebook</b> and pick the file you just downloaded.</div></li>
+      <li><div>Click <b>Runtime ▸ Change runtime type ▸ T4 GPU ▸ Save</b>.</div></li>
+      <li><div>Click <b>Runtime ▸ Run all</b>. It runs every step by itself. Expect roughly 30–60 minutes, depending on how much data you gave it.</div></li>
+      <li><div>If a popup says <b>Restart session</b>, click it, then choose <b>Runtime ▸ Run all</b> again. When Google asks to connect Drive, click <b>Allow</b>.</div></li>
+      <li><div>When it's finished, open the <b>Google Drive</b> app on your iPad, find <b>ipad_models</b>, and download the <span class="k" id="fileName">Mako-0-3B-Q4_K_M.gguf</span> file.</div></li>
+      <li><div>Open <b>PocketPal AI</b> ▸ <b>Models</b> ▸ <b>＋</b> ▸ <b>Add Local Model</b>, pick the file, and chat. It works in Airplane Mode.</div></li>
+    </ol>
+    <p class="note">Your first model is a prototype. It will know its name and a bit of your videos. Add more data and rebuild to improve it.</p>
+  </section>
+</main>
+
+<script id="nb" type="application/json">__NOTEBOOK_JSON__</script>
+<script>
+(function(){
+  const NB = JSON.parse(document.getElementById('nb').textContent);
+  const $ = id => document.getElementById(id);
+
+  const src = c => c.source.join('');
+  const setSrc = (c, t) => { const l = t.split('\n'); c.source = l.map((x,i) => i < l.length-1 ? x+'\n' : x); };
+  const py = s => JSON.stringify(s);
+  const b64 = s => { let bin=''; new TextEncoder().encode(s).forEach(x => bin += String.fromCharCode(x)); return btoa(bin); };
+  const safeName = n => (n.replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^-+|-+$/g,'') || 'MyModel');
+  const VID = /(?:v=|\/embed\/|\/shorts\/|\/live\/|youtu\.be\/)([A-Za-z0-9_-]{11})|^([A-Za-z0-9_-]{11})$/;
+
+  function readUrls(){
+    const lines = $('urls').value.split('\n').map(s => s.trim()).filter(Boolean);
+    return { good: lines.filter(l => VID.test(l)), bad: lines.filter(l => !VID.test(l)) };
+  }
+  function readTranscripts(){
+    return $('transcripts').value.split(/^\s*---+\s*$/m).map(s => s.trim()).filter(s => s.split(/\s+/).length >= 30);
+  }
+  function readQA(){
+    const raw = $('qa').value.trim();
+    if(!raw) return { ok:true, items:[] };
+    let t = raw.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'');
+    try{
+      const arr = JSON.parse(t);
+      if(!Array.isArray(arr)) throw new Error('not a list');
+      const items = arr.filter(x => x && typeof x.question==='string' && typeof x.think==='string' && typeof x.answer==='string');
+      if(!items.length) throw new Error('no valid items');
+      return { ok:true, items, skipped: arr.length - items.length };
+    }catch(e){ return { ok:false, error:e.message }; }
+  }
+
+  function status(el, cls, msg){ el.className = 'status ' + cls; el.textContent = msg; }
+
+  function refresh(){
+    const name = $('name').value.trim() || 'MyModel';
+    const company = $('company').value.trim() || 'MyCompany';
+    const file = safeName(name) + '-3B-Q4_K_M.gguf';
+    $('preview').innerHTML = '';
+    const p = $('preview');
+    p.append('Your AI will say: ');
+    const q = document.createElement('b'); q.textContent = '"I\'m ' + name + ', an AI assistant created by ' + company + '."'; p.append(q);
+    p.append(document.createElement('br'));
+    p.append('File you will get: ');
+    const k = document.createElement('span'); k.className='k'; k.textContent = file; p.append(k);
+    $('fileName').textContent = file;
+
+    const u = readUrls();
+    if(!u.good.length && !u.bad.length) status($('urlStatus'),'', 'No links yet.');
+    else if(u.bad.length) status($('urlStatus'),'warn', u.good.length + ' good link(s). ' + u.bad.length + ' line(s) don\'t look like YouTube links and will be ignored.');
+    else status($('urlStatus'),'ok', '✓ ' + u.good.length + ' video link(s) found.');
+
+    const tr = readTranscripts();
+    status($('trStatus'), tr.length ? 'ok' : '', tr.length ? '✓ ' + tr.length + ' transcript(s) ready.' : '');
+    const qa = readQA();
+    if(!$('qa').value.trim()) status($('qaStatus'),'','');
+    else if(qa.ok) status($('qaStatus'),'ok','✓ ' + qa.items.length + ' Q&A pair(s) ready.' + (qa.skipped ? ' (' + qa.skipped + ' skipped: missing a field)' : ''));
+    else status($('qaStatus'),'warn','That doesn\'t look like the JSON list yet (' + qa.error + '). Paste exactly what Claude returned.');
+  }
+
+  function buildNotebook(){
+    const nb = structuredClone(NB);
+    const name = $('name').value.trim() || 'MyModel';
+    const company = $('company').value.trim() || 'MyCompany';
+    const u = readUrls().good;
+    const cfg = nb.cells.findIndex(c => c.cell_type==='code' && src(c).includes('MY_MODEL_NAME   ='));
+    let t = src(nb.cells[cfg]);
+    t = t.replace(/^MY_MODEL_NAME\s*=\s*".*?"/m, () => 'MY_MODEL_NAME   = ' + py(name));
+    t = t.replace(/^MY_COMPANY_NAME\s*=\s*".*?"/m, () => 'MY_COMPANY_NAME = ' + py(company));
+    if(u.length) t = t.replace(/YOUTUBE_URLS = \[[\s\S]*?\n\]/, () => 'YOUTUBE_URLS = [\n' + u.map(x => '    ' + py(x) + ',').join('\n') + '\n]');
+    setSrc(nb.cells[cfg], t);
+
+    const tr = readTranscripts(), qa = readQA();
+    const items = qa.ok ? qa.items : [];
+    if(tr.length || items.length){
+      const code = [
+        '# ── Your data from the Mako Builder page (already filled in – just run it) ──',
+        'import base64, json, os',
+        'os.makedirs("manual_transcripts", exist_ok=True)',
+        'for _i, _t in enumerate(json.loads(base64.b64decode("' + b64(JSON.stringify(tr)) + '").decode("utf-8")), 1):',
+        '    open(f"manual_transcripts/pasted_{_i}.txt", "w", encoding="utf-8").write(_t)',
+        'USER_QA = json.loads(base64.b64decode("' + b64(JSON.stringify(items)) + '").decode("utf-8"))',
+        'print(f"Loaded {len(USER_QA)} Q&A pair(s) and saved {len(os.listdir(\'manual_transcripts\'))} pasted transcript file(s).")'
+      ].join('\n');
+      const cell = { cell_type:'code', metadata:{}, execution_count:null, outputs:[], source:[] };
+      setSrc(cell, code);
+      nb.cells.splice(cfg+1, 0, cell);
+      const ds = nb.cells.findIndex(c => c.cell_type==='code' && src(c).includes('SYNTHETIC_QA = [x for x in SYNTHETIC_QA'));
+      let d = src(nb.cells[ds]);
+      d = d.replace('SYNTHETIC_QA = [x for x in SYNTHETIC_QA', () => 'SYNTHETIC_QA = SYNTHETIC_QA + globals().get("USER_QA", [])\nSYNTHETIC_QA = [x for x in SYNTHETIC_QA');
+      setSrc(nb.cells[ds], d);
+    }
+    return nb;
+  }
+
+  function toast(msg, cls){ const t = $('toast'); t.textContent = msg; t.className = 'toast status ' + (cls||''); }
+
+  let downloads = null;
+  $('dl').addEventListener('click', async () => {
+    const u = readUrls().good, tr = readTranscripts(), qa = readQA();
+    if(!u.length && !tr.length){ toast('Add at least one YouTube link in box 2 first (or paste a transcript in box 3).','warn'); return; }
+    if(!qa.ok){ toast('Fix or clear the Q&A box first, it isn\'t valid JSON yet.','warn'); return; }
+    if(!downloads){ $('dlFallback').hidden = false; toast('Download not available here. See the note below.','warn'); return; }
+    const name = safeName($('name').value.trim() || 'MyModel');
+    try{
+      await downloads.save({ filename: name + '_builder.ipynb', data: JSON.stringify(buildNotebook(), null, 1) });
+      toast('✓ Saved. Now do the steps in box 5.','ok');
+    }catch(e){
+      toast('The download was cancelled or blocked. Click the button to try again.','warn');
+    }
+  });
+
+  $('copyPrompt').addEventListener('click', async () => {
+    const ta = $('claude-prompt');
+    try{ await navigator.clipboard.writeText(ta.value.replace(/&lt;/g,'<').replace(/&gt;/g,'>')); $('copyPrompt').textContent = 'Copied ✓'; }
+    catch(e){ ta.focus(); ta.select(); $('copyPrompt').textContent = 'Select + copy it manually'; }
+    setTimeout(() => $('copyPrompt').textContent = 'Copy prompt', 2000);
+  });
+
+  ['name','company','urls','transcripts','qa'].forEach(id => $(id).addEventListener('input', refresh));
+  refresh();
+
+  if(window.claude && window.claude.use){
+    window.claude.use('downloads').then(d => { downloads = d; if(!d) $('dlFallback').hidden = false; }).catch(() => { $('dlFallback').hidden = false; });
+  } else { $('dlFallback').hidden = false; }
+})();
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
